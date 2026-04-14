@@ -1,8 +1,8 @@
-# Companion — Claude Code Instructions
+# Ping — Claude Code Instructions
 
 ## What Is This
 
-An AI companion that communicates via Signal, powered by Claude API. It has access to Google Calendar and Gmail for context, maintains conversation history in SQLite, and can schedule proactive messages.
+Ping is an AI companion that communicates via Signal, powered by Claude API. It has access to Google Calendar and Gmail for context, maintains conversation history in SQLite, and can schedule proactive messages.
 
 ## Implementation Guide
 
