@@ -1,6 +1,6 @@
-# Companion — Implementation Plan
+# Ping — Implementation Plan
 
-This document is the complete blueprint for building the Companion system. It is written so that a Claude Code session can read this file and implement the project phase by phase.
+This document is the complete blueprint for building the Ping system. It is written so that a Claude Code session can read this file and implement the project phase by phase.
 
 ---
 
@@ -32,7 +32,7 @@ signal-cli-rest-api (Docker, port 8080)
 
 ### Request Flow
 
-1. You send a Signal message to the companion's number
+1. You send a Signal message to Ping's number
 2. signal-cli-rest-api receives it and fires a webhook to the FastAPI server
 3. FastAPI loads your conversation history from SQLite
 4. Sends the message + history + system prompt to Claude API (with tools)
@@ -53,16 +53,16 @@ APScheduler runs in-process with the FastAPI app. Scheduled jobs:
 ## Project Structure
 
 ```
-companion/
+ping/
 ├── PLAN.md                  # This file
 ├── README.md                # Project overview
 ├── CLAUDE.md                # Instructions for Claude Code sessions
-├── docker-compose.yml       # signal-cli-rest-api + companion app
-├── Dockerfile               # Companion app container
+├── docker-compose.yml       # signal-cli-rest-api + ping app
+├── Dockerfile               # Ping app container
 ├── pyproject.toml           # Python project config (uv/pip)
 ├── .env.example             # Template for secrets
 ├── src/
-│   └── companion/
+│   └── ping/
 │       ├── __init__.py
 │       ├── main.py          # FastAPI app, startup/shutdown, webhook endpoint
 │       ├── config.py        # Settings via pydantic-settings (.env)
@@ -95,7 +95,7 @@ Use `pydantic-settings` to load from `.env`:
 class Settings(BaseSettings):
     # Signal
     signal_api_url: str = "http://localhost:8080"
-    signal_phone_number: str          # Companion's registered Signal number
+    signal_phone_number: str          # Ping's registered Signal number
     owner_phone_number: str           # Your phone number (only respond to this)
 
     # Claude
@@ -182,7 +182,7 @@ class Brain:
 **System Prompt** (casual, companion-like):
 
 ```
-You are Ali's companion — a chill, thoughtful friend who happens to live
+You are Ping — Ali's chill, thoughtful friend who happens to live
 in his phone. You text him throughout the day via Signal.
 
 Personality:
@@ -311,7 +311,7 @@ async def handle_tool(name: str, input: dict) -> str:
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 
-class CompanionScheduler:
+class PingScheduler:
     def __init__(self, db_path: str):
         self.scheduler = AsyncIOScheduler(
             jobstores={"default": SQLAlchemyJobStore(url=f"sqlite:///{db_path}")}
@@ -439,9 +439,9 @@ services:
       - MODE=json-rpc
     restart: unless-stopped
 
-  companion:
+  ping:
     build: .
-    container_name: companion
+    container_name: ping
     ports:
       - "8000:8000"
     volumes:
@@ -460,7 +460,7 @@ WORKDIR /app
 COPY pyproject.toml .
 RUN pip install .
 COPY src/ src/
-CMD ["uvicorn", "companion.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "ping.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ---
@@ -484,7 +484,7 @@ This is the critical first step. You need a phone number registered with Signal.
    # Tell signal-cli to POST incoming messages to our app
    # This is configured via the signal-cli-rest-api settings
    ```
-5. Test by sending a message from your phone to the companion's number
+5. Test by sending a message from your phone to Ping's number
 
 **Important**: The phone number must NOT already be registered with Signal on another device. Use a dedicated number.
 
@@ -510,7 +510,7 @@ Scopes needed:
 
 ```toml
 [project]
-name = "companion"
+name = "ping"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
@@ -571,7 +571,7 @@ TIMEZONE=America/New_York
 4. Implement `main.py` with a simple webhook that echoes messages back
 5. Test: text the number, get your message echoed back
 
-**Done when**: You can text the companion's number and get a reply.
+**Done when**: You can text Ping's number and get a reply.
 
 ### Phase 2: Claude Brain
 **Goal**: Messages go through Claude and you get intelligent replies.
@@ -584,7 +584,7 @@ TIMEZONE=America/New_York
 **Done when**: You can have a multi-turn conversation via Signal.
 
 ### Phase 3: Google Calendar + Gmail
-**Goal**: Companion knows your schedule and can search your email.
+**Goal**: Ping knows your schedule and can search your email.
 
 1. Implement `google_auth.py` (OAuth flow + token refresh)
 2. Implement `calendar.py` (get today's events, upcoming events)
@@ -593,7 +593,7 @@ TIMEZONE=America/New_York
 5. Update `brain.py` to use tool calling loop
 6. Test: "what's on my calendar today?" / "any emails from X?"
 
-**Done when**: Companion answers calendar and email questions accurately.
+**Done when**: Ping answers calendar and email questions accurately.
 
 ### Phase 4: Scheduled Messages
 **Goal**: "Text me at 9am with my schedule" works.
@@ -613,7 +613,7 @@ TIMEZONE=America/New_York
 2. Handle signal-cli disconnections / reconnections
 3. Add conversation history pruning (keep last N days in active memory)
 4. Add error handling — if Claude API fails, send "brain fog, try again in a sec"
-5. Containerize the companion app (Dockerfile)
+5. Containerize the ping app (Dockerfile)
 6. Test: restart Docker, verify everything recovers
 
 **Done when**: System survives restarts and runs unattended.
@@ -624,7 +624,7 @@ TIMEZONE=America/New_York
 
 - **Two-way scheduling**: "Move my 2pm to 3pm" (Calendar write access)
 - **Location awareness**: Weather, commute alerts via location API
-- **Mood tracking**: Companion notices patterns in your messages
+- **Mood tracking**: Ping notices patterns in your messages
 - **Voice notes**: Process Signal voice messages via Whisper
 - **Multiple models**: Route simple replies through local Llama, complex through Claude
 - **Web dashboard**: View conversation history, manage schedules
